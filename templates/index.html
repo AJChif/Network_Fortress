@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pi-Sentry Dashboard</title>
+    <meta http-equiv="refresh" content="2">
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f6;
+            color: #31333F;
+            display: flex;
+            flex-direction: row;
+        }
+        .sidebar {
+            width: 250px;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-right: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .main-content {
+            flex-grow: 1;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .alert-banner {
+            background-color: #f44336;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .alert-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .status-online {
+            color: green;
+            font-weight: bold;
+        }
+        .status-offline {
+            color: gray;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+        }
+        .metric {
+            margin-bottom: 15px;
+        }
+        .metric-label {
+            font-size: 0.9em;
+            color: #555;
+        }
+        .metric-value {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        button {
+            background-color: #ff4b4b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #ff3333;
+        }
+        .refresh-btn {
+            background-color: #fff;
+            color: #333;
+            border: 1px solid #ccc;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .refresh-btn:hover {
+            background-color: #eee;
+        }
+        .info-box {
+            background-color: #e8f4f8;
+            border-left: 4px solid #2196F3;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        .warning-box {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>System Status</h2>
+
+        <div class="metric">
+            <div class="metric-label">Scanner Status</div>
+            <div class="metric-value">{{ sys_status.get('scanner', 'Unknown') }}</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Sniffer Status</div>
+            <div class="metric-value">{{ sys_status.get('sniffer', 'Unknown') }}</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Last Traffic Log</div>
+            <div class="metric-value">{{ last_traffic if last_traffic else 'Never' }}</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Last Device Seen</div>
+            <div class="metric-value">{{ last_scan if last_scan else 'Never' }}</div>
+        </div>
+
+        <form action="/force_refresh" method="get">
+            <button type="submit" class="refresh-btn">Force Refresh Dashboard</button>
+        </form>
+    </div>
+
+    <div class="main-content">
+        <h1>🛡️ Pi-Sentry Dashboard</h1>
+
+        {% if new_devices %}
+            <div class="alert-banner">🚨 Unrecognized Devices Detected!</div>
+            <div>
+                {% for row in new_devices %}
+                    <div class="alert-item">
+                        <span><strong>MAC:</strong> {{ row['mac'] }} | <strong>IP:</strong> {{ row['ip'] }} | <strong>Vendor:</strong> {{ row['vendor'] }}</span>
+                        <form action="/ack/{{ row['mac'] }}" method="post" style="margin: 0;">
+                            <button type="submit">Acknowledge</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if sys_status.get('scanner') == 'Scanning...' %}
+            <div class="info-box">📡 Scanning... (ARP Sweep in progress)</div>
+        {% endif %}
+
+        {% if sys_status.get('sniffer') != 'Active' %}
+            <div class="warning-box">⚠️ Limited Discovery Mode (Scanner Only) - Sniffer is not active. Top Talkers data may be stale.</div>
+        {% endif %}
+
+        <h2>Top Talkers (Bandwidth Consumption)</h2>
+        {% if not top_talkers %}
+            <div class="info-box">No traffic data available yet. Waiting for packets...</div>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>IP</th>
+                        <th>MAC</th>
+                        <th>Vendor</th>
+                        <th>Last Seen</th>
+                        <th>Total Data (MB)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in top_talkers %}
+                    <tr>
+                        <td class="{% if 'Online' in row['status'] %}status-online{% else %}status-offline{% endif %}">{{ row['status'] }}</td>
+                        <td>{{ row['ip'] }}</td>
+                        <td>{{ row['mac'] }}</td>
+                        <td>{{ row['vendor'] }}</td>
+                        <td>{{ row['last_seen'] }}</td>
+                        <td>{{ row['total_mb'] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <h2>Recent DNS Queries</h2>
+        {% if not dns_logs %}
+            <div class="info-box">No DNS traffic captured yet.</div>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Source IP</th>
+                        <th>Domain</th>
+                        <th>Last Request</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dns_logs %}
+                    <tr>
+                        <td>{{ row['ip'] }}</td>
+                        <td>{{ row['domain'] }}</td>
+                        <td>{{ row['last_seen'] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+
+</body>
+</html>

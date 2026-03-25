@@ -69,11 +69,11 @@ def init_db():
 
     # Restrict OS-level permissions
     try:
-        os.chmod(DB_PATH, 0o600)
+        os.chmod(DB_PATH, 0o666)
     except Exception as e:
         logging.warning(f"Failed to set db permissions: {e}")
 
-    logging.info("Database initialized with WAL mode and 0600 permissions.")
+    logging.info("Database initialized with WAL mode and 0666 permissions.")
 
 @contextmanager
 def get_connection():
