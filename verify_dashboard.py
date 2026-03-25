@@ -3,7 +3,7 @@ import os
 
 def verify_feature(page: Page):
     print("Navigating to Dashboard...")
-    page.goto("http://localhost:8501")
+    page.goto("http://localhost:5000")
     page.wait_for_timeout(2000) # Give streamlit time to load
 
     # Check title

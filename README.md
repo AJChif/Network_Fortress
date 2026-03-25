@@ -25,9 +25,9 @@ This process runs continuously in the background, performing ARP sweeps and snif
 In a separate terminal:
 ```bash
 source venv/bin/activate
-streamlit run app.py
+python app.py
 ```
-Open the provided URL (default `http://localhost:8501`) in your browser to view the real-time Pi-Sentry dashboard.
+Open the provided URL (default `http://localhost:5000`) in your browser to view the real-time Pi-Sentry dashboard.
 
 ## Features
 - **Auto-Discovery:** Periodically scans the local subnet (ARP).

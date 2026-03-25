@@ -1,5 +1,4 @@
 scapy
-streamlit
-pandas
+flask
 requests
 psutil
